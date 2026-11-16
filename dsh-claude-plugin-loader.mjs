@@ -342,7 +342,7 @@ function buildCommandDefinition(command) {
         id: `claude-command-${command.name}-${Date.now()}`,
         role: 'user',
         content: [{ type: 'text', text: prompt }],
-        source: { kind: 'plugin', plugin: command.plugin, form: 'command' },
+        source: { kind: `plugin:${command.plugin}`, plugin: command.plugin, form: 'command' },
       }
       if (typeof invocation.agent?.followup === 'function') {
         invocation.agent.followup(message)
@@ -1482,7 +1482,7 @@ export function makeHookContextMessage(text, summary) {
     role: 'user',
     content: [{ type: 'text', text: String(text) }],
     source: {
-      kind: 'plugin',
+      kind: `plugin:${name}`,
       plugin: name,
       form: 'notice',
       summary: truncate(summary ?? 'claude plugin hook context', 120),

@@ -1,4 +1,4 @@
-# dsh-claude-plugin-loader 使用说明（0.2.0）
+# dsh-claude-plugin-loader 使用说明（0.2.2）
 
 这个插件让 dsh 直接发现、加载 Claude Code 风格的插件（目录里带 `.claude-plugin/plugin.json`），
 把其中的 **skills / commands / hooks** 接入 dsh。单文件、只依赖 node 内置模块。
@@ -237,6 +237,13 @@ my-plugin/
 ---
 
 ## 7. 常见问题
+
+**报错 `format v4 message requires a producer-owned source kind`？**
+
+升级 loader 到 0.2.2，并确认 profile 实际加载的单文件副本也已替换。
+旧版以 `kind: 'plugin'` 注入命令和 hook 上下文，v4 不接受该来源格式。
+0.2.2 的命令使用 `plugin:<插件名>`，hook 上下文使用 `plugin:dsh-claude-plugin-loader`。
+若宿主未热加载新文件，重启宿主后再试；无需为此次升级删除或改写已有会话。
 
 **hook 没跑？**
 

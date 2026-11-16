@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.2
+
+### fix: 会话格式 v4 的消息来源
+
+- 起因：用户遇到 `format v4 message requires a producer-owned source kind`。
+  loader 仍使用 v3 的通用 `kind: 'plugin'`，v4 会拒绝这类注入消息，导致回合失败。
+- 命令与 hook 上下文现在声明各自的 producer-owned source kind，保留原有来源附加字段。
+- 新增两项回归测试，覆盖命令的 `followup` / `inject` 与 hook 上下文；完整 49 项测试通过。
+  另用桌面版 0.2.2-rc.3 自带的 v4 来源校验函数确认：旧来源被拒绝，修复后的消息通过。
+  该验证未执行桌面版真实模型回合，也未修改已有会话。
+
 ## 0.2.1
 
 ### fix: SKILL.md frontmatter 块标量

@@ -24,6 +24,7 @@ import {
   aggregatePreToolOutcomes,
   aggregatePostToolOutcomes,
   makeSyntheticCanonicalEvent,
+  makeHookContextMessage,
   inferSourceAtCreation,
   StopGate,
   projectKey,
@@ -248,6 +249,36 @@ test('sync replaces a command when its template changes', async () => {
   } finally {
     rmSync(plugin.dir, { recursive: true, force: true })
   }
+})
+
+test('command messages declare a producer-owned source for followup and inject', async () => {
+  const ctx = makeCtx()
+  const plugin = makePlugin('producer-test', { 'hello.md': '---\nname: hello\ndescription: greeting\n---\nHello $ARGUMENTS' })
+  try {
+    await syncPluginCommands(ctx, [plugin])
+    for (const method of ['followup', 'inject']) {
+      const messages = []
+      const result = await ctx.registered.get('hello').handler({
+        rawInput: 'world', agent: { [method](message) { messages.push(message) } },
+      })
+      assert.equal(result.kind, 'success')
+      assert.equal(messages[0].content[0].text, 'Hello world')
+      assert.equal(messages[0].source.kind, 'plugin:producer-test')
+      assert.equal(messages[0].source.form, 'command')
+    }
+  } finally {
+    await syncPluginCommands(ctx, [])
+    rmSync(plugin.dir, { recursive: true, force: true })
+  }
+})
+
+test('hook context messages declare their producer and preserve context', () => {
+  const message = makeHookContextMessage('startup context', 'SessionStart hook context')
+  assert.equal(message.source.kind, 'plugin:dsh-claude-plugin-loader')
+  assert.equal(message.source.form, 'notice')
+  assert.equal(message.source.summary, 'SessionStart hook context')
+  assert.equal(message.role, 'user')
+  assert.equal(message.content[0].text, 'startup context')
 })
 
 test('commandKey namespaces commands by plugin', () => {
@@ -748,7 +779,7 @@ test('bridge: SessionStart / UserPromptSubmit inject context, PreToolUse denies,
     const spawnCount = ctx.spawns.length
     emit(ctx, 'agent/inbox/inserted', {
       agent,
-      message: { id: 'm2', source: { kind: 'plugin', plugin: 'x' }, content: [{ type: 'text', text: 'injected' }] },
+      message: { id: 'm2', source: { kind: 'plugin:x', plugin: 'x' }, content: [{ type: 'text', text: 'injected' }] },
     })
     await flush()
     assert.equal(ctx.spawns.length, spawnCount)
